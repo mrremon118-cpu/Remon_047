@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Premium Minimalist Poetry Editor (3:4)</title>
+
+<style>
+/* --- লোকাল ফন্টস কনফিগারেশন --- */
+
+/* ১. BL Bongolipi */
+@font-face {
+    font-family: 'BL Bongolipi';
+    src: url('BL Bongolipi press Unicode regular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+/* ২. BL Abdul Bangla */
+@font-face {
+    font-family: 'BL Abdul Bangla';
+    src: url('BL Abdul Bangla Unicode.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+/* ৩. BenSen Handwriting */
+@font-face {
+    font-family: 'BenSen Handwriting';
+    src: url('BenSen Handwriting Unicode.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+    margin: 0; padding: 20px 10px; background: #000;
+    font-family: 'BL Bongolipi', serif;
+    display: flex; flex-direction: column; align-items: center;
+}
+
+.wrapper { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; }
+
+.card-scaler { zoom: 0.85; margin-bottom: 10px; }
+@media screen and (max-height: 700px) { .card-scaler { zoom: 0.75; } }
+
+.book-page-bg {
+    background-image: 
+        linear-gradient(135deg, #EADFC9 0%, #EEE3CD 25%, #F4E6CB 50%, #F7EDD4 75%, #F7EFDA 100%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.15'/%3E%3C/svg%3E") !important;
+    background-blend-mode: multiply;
+}
+
+/* কার্ড সাইজ পারফেক্ট 3:4 রেশিও (360x480) */
+.card {
+    width: 360px; height: 480px; 
+    position: relative; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+    padding: 25px;
+}
+
+/* ইমেজ বক্স সাইজ ১৮০ পিক্সেল */
+#img-box { 
+    width: 100%; height: 180px; 
+    background: #222; position: relative; 
+    overflow: hidden; flex-shrink: 0;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+#preview-img { position: absolute; width: 100%; min-height: 100%; top: 0; left: 0; transform-origin: center; display: none; }
+.bw-style { filter: grayscale(100%) contrast(1.1); }
+
+.watermark-side {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #44413c; 
+    font-weight: bold;
+    letter-spacing: 2px;
+    opacity: 0.9;
+}
+
+.card-body {
+    padding: 20px 20px 10px 30px; 
+    flex-grow: 1; 
+    display: flex; 
+    flex-direction: column;
+    justify-content: center; 
+    overflow: hidden; 
+    position: relative;
+}
+
+#text { 
+    font-size: 16px; color: #000000; line-height: 1.6; text-align: left;
+    word-break: break-word; white-space: pre-wrap; width: 100%;
+    margin: 0; padding: 0;
+    font-family: 'BL Bongolipi', serif;
+}
+
+.credit-zone {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-right: 10px;
+}
+.credit { font-size: 12px; color: #e60000; font-weight: bold; }
+.credit-date { font-size: 10px; color: #55524d; font-weight: 600; margin-top: 4px; font-family: 'BL Bongolipi', serif; }
+
+.panel {
+    width: 100%; background: #0a0a0a; padding: 20px;
+    border-radius: 16px; border: 1px solid #1a1a1a; margin-top: 10px; color: #fff;
+}
+
+.label-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 6px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+.val-badge { background: #ffffff; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+
+.slider-group { display: flex; align-items: center; gap: 8px; margin-bottom: 15px; }
+.mini-btn { background: #161616; color: #fff; border: 1px solid #222; width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 18px; }
+.slider-group input { flex-grow: 1; accent-color: #fff; }
+
+.btn-row { display: flex; gap: 6px; margin-bottom: 15px; }
+.btn-row button { flex: 1; padding: 11px; border-radius: 8px; background: #121212; color: #aaa; border: 1px solid #222; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.active-btn { background: #ffffff !important; color: #000 !important; border: 1px solid #ffffff !important; }
+
+.pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 90px; }
+.pos-btn { background: #121212; color: #fff; border: 1px solid #222; padding: 6px; border-radius: 6px; font-size: 10px; cursor: pointer; }
+
+input[type="text"], textarea, select { 
+    width: 100%; margin-bottom: 10px; padding: 12px; border-radius: 8px; border: 1px solid #222; 
+    background: #121212; color: #fff; font-size: 13px; outline: none; font-family: 'BL Bongolipi', serif;
+}
+
+select option { background: #0a0a0a; color: #fff; font-family: sans-serif; }
+.file-up { margin-bottom: 15px; border: 1px dashed #333; padding: 12px; border-radius: 8px; width: 100%; color: #666; font-size: 12px; background: #050505; }
+
+.save-btn { width: 100%; padding: 14px; border-radius: 8px; background: #ffffff; border: none; color: #000; font-size: 14px; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; transition: opacity 0.2s; }
+.save-btn:hover { opacity: 0.9; }
+.reset-btn { width: 100%; padding: 10px; border-radius: 8px; background: transparent; border: 1px solid #222; color: #555; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+
+#toast { display: none; position: fixed; top: 20px; background: #fff; color: #000; padding: 10px 24px; border-radius: 30px; font-size: 12px; z-index: 9999; font-weight: bold; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+</style>
+</head>
+<body>
+
+<div id="toast">প্রসেসিং হচ্ছে...</div>
+
+<div class="wrapper">
+    <div class="card-scaler">
+        <div class="card book-page-bg" id="card">
+            <div class="watermark-side" id="wm-text"></div>
+            <div id="img-box"><img id="preview-img" alt=""></div>
+            <div class="card-body" id="body-container">
+                <div id="text">আপনার কবিতা বা স্ট্যাটাস এখানে টাইপ করুন...</div>
+            </div>
+            <div class="credit-zone">
+                <div class="credit" id="credit-view">- রিমন</div>
+                <div class="credit-date" id="date-view"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="label-row"><span>Upload Photo:</span></div>
+        <input type="file" id="imgInput" accept="image/*" class="file-up">
+
+        <div class="btn-row">
+            <button onclick="setMode('normal')" id="m-normal" class="active-btn">Original Color</button>
+            <button onclick="setMode('bw')" id="m-bw">B&W Filter</button>
+        </div>
+
+        <div class="label-row"><span>Image Position & Zoom:</span></div>
+        <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px;">
+            <input type="range" id="zoomRange" min="0.5" max="4" step="0.1" value="1" style="flex:1;">
+            <div class="pos-grid">
+                <span></span><button class="pos-btn" onclick="moveImg('up')">▲</button><span></span>
+                <button class="pos-btn" onclick="moveImg('left')">◀</button>
+                <button class="pos-btn" onclick="moveImg('down')">▼</button>
+                <button class="pos-btn" onclick="moveImg('right')">▶</button>
+            </div>
+        </div>
+
+        <div class="label-row"><span>Select Bengali Font:</span></div>
+        <select id="fontSelector" onchange="changeFont(this.value)">
+            <option value="'BL Bongolipi', serif">BL Bongolipi (Default)</option>
+            <option value="'BL Abdul Bangla', sans-serif">BL Abdul Bangla</option>
+            <option value="'BenSen Handwriting', sans-serif">BenSen Handwriting</option>
+        </select>
+
+        <div class="label-row"><span>Text Alignment:</span></div>
+        <div class="btn-row">
+            <button onclick="setAlign('left')" id="a-left" class="active-btn">Left</button>
+            <button onclick="setAlign('center')" id="a-center">Center</button>
+            <button onclick="setAlign('right')" id="a-right">Right</button>
+        </div>
+
+        <div class="label-row"><span>Font Size:</span> <span class="val-badge" id="sizeVal">16</span></div>
+        <div class="slider-group">
+            <button class="mini-btn" onclick="adjustValue('textSizeRange', -1)">−</button>
+            <input type="range" id="textSizeRange" min="10" max="40" step="1" value="16">
+            <button class="mini-btn" onclick="adjustValue('textSizeRange', 1)">+</button>
+        </div>
+
+        <input type="text" id="watermarkInput" placeholder="ওয়াটারমার্ক টেক্সট..." value="রিমন-Remon">
+        <input type="text" id="creditInput" placeholder="লেখকের নাম..." value="- রিমন">
+        <textarea id="textInput" rows="4" placeholder="আপনার কবিতা বা স্ট্যাটাস লিখুন..."></textarea>
+        
+        <button onclick="downloadCanvasHD()" class="save-btn">SAVE ULTRA HD IMAGE</button>
+        <button onclick="resetDefaults()" class="reset-btn">RESET DEFAULTS</button>
+    </div>
+</div>
+
+<script>
+let zoom = 1, posX = 0, posY = 0, mode = 'normal';
+let currentAlign = 'left';
+let uploadedImgObject = null; 
+let currentFontFamily = "'BL Bongolipi', serif"; 
+
+const previewImg = document.getElementById('preview-img');
+const textDisplay = document.getElementById('text');
+const bodyContainer = document.getElementById('body-container');
+
+const banglaNumbers = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+const banglaMonths = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+const banglaDays = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
+
+function toBanglaNumber(str) {
+    return String(str).replace(/[0-9]/g, w => banglaNumbers[w]);
+}
+
+function getBanglaDateTime() {
+    const now = new Date();
+    let day = toBanglaNumber(now.getDate());
+    let month = banglaMonths[now.getMonth()];
+    let year = toBanglaNumber(now.getFullYear());
+    let weekday = banglaDays[now.getDay()];
+    
+    let hours = now.getHours();
+    let minutes = now.getMinutes();
+    let seconds = now.getSeconds();
+    
+    let ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; 
+    
+    minutes = minutes < 10 ? '0' + minutes : minutes;
+    seconds = seconds < 10 ? '0' + seconds : seconds;
+    
+    let timeStr = toBanglaNumber(hours) + ':' + toBanglaNumber(minutes) + ':' + toBanglaNumber(seconds) + ' ' + ampm;
+    return `${day} ${month} ${year} · ${weekday} · ${timeStr}`;
+}
+
+function startLiveClock() {
+    const dateView = document.getElementById('date-view');
+    if(dateView) dateView.innerText = getBanglaDateTime();
+    setInterval(() => {
+        if(dateView) dateView.innerText = getBanglaDateTime();
+    }, 1000);
+}
+
+function updateWatermark(val) {
+    let container = document.getElementById('wm-text');
+    container.innerHTML = '';
+    let cleanWm = val.replace(/\s/g, '');
+    for(let char of cleanWm) {
+        let span = document.createElement('span');
+        span.innerText = char;
+        container.appendChild(span);
+    }
+}
+
+function changeFont(fontName) {
+    currentFontFamily = fontName;
+    textDisplay.style.fontFamily = fontName;
+    document.getElementById('card').style.fontFamily = fontName;
+    document.getElementById('credit-view').style.fontFamily = fontName;
+    document.getElementById('date-view').style.fontFamily = fontName;
+    document.getElementById('wm-text').style.fontFamily = fontName;
+    autoFitText();
+}
+
+function autoFitText() {
+    let fontSize = parseInt(document.getElementById('textSizeRange').value);
+    textDisplay.style.fontSize = fontSize + "px";
+    const maxHeight = bodyContainer.clientHeight - 20;
+    while (textDisplay.scrollHeight > maxHeight && fontSize > 8) {
+        fontSize -= 0.5;
+        textDisplay.style.fontSize = fontSize + "px";
+    }
+}
+
+function adjustValue(id, delta) {
+    const el = document.getElementById(id);
+    el.value = parseFloat(el.value) + delta;
+    el.dispatchEvent(new Event('input'));
+}
+
+document.getElementById('textSizeRange').oninput = function() {
+    document.getElementById('sizeVal').innerText = this.value;
+    autoFitText();
+};
+
+function moveImg(dir) {
+    if(dir === 'up') posY -= 10; if(dir === 'down') posY += 10;
+    if(dir === 'left') posX -= 10; if(dir === 'right') posX += 10;
+    updateImageStyle();
+}
+
+document.getElementById('zoomRange').oninput = function() { zoom = this.value; updateImageStyle(); };
+function updateImageStyle() { previewImg.style.transform = `translate(${posX}px, ${posY}px) scale(${zoom})`; }
+
+function setAlign(al) {
+    currentAlign = al;
+    textDisplay.style.textAlign = al;
+    document.querySelectorAll('[id^="a-"]').forEach(b => b.classList.remove('active-btn'));
+    document.getElementById('a-' + al).classList.add('active-btn');
+}
+
+function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[id^="m-"]').forEach(b => b.classList.remove('active-btn'));
+    document.getElementById('m-' + m).classList.add('active-btn');
+    if(m === 'bw') previewImg.classList.add('bw-style');
+    else previewImg.classList.remove('bw-style');
+}
+
+document.getElementById('watermarkInput').oninput = e => {
+    updateWatermark(e.target.value || "রিমন-Remon");
+};
+
+document.getElementById('creditInput').oninput = e => {
+    document.getElementById('credit-view').innerText = e.target.value || "";
+};
+
+document.getElementById('textInput').oninput = e => {
+    textDisplay.innerText = e.target.value || "আপনার কবিতা বা স্ট্যাটাস এখানে টাইপ করুন...";
+    autoFitText();
+};
+
+document.getElementById('imgInput').onchange = e => {
+    if(!e.target.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = ev => { 
+        previewImg.src = ev.target.result; 
+        previewImg.style.display = 'block'; 
+        uploadedImgObject = new Image();
+        uploadedImgObject.src = ev.target.result;
+    };
+    reader.readAsDataURL(e.target.files[0]);
+};
+
+function resetDefaults() {
+    zoom = 1; posX = 0; posY = 0;
+    uploadedImgObject = null;
+    document.getElementById('zoomRange').value = 1;
+    document.getElementById('imgInput').value = "";
+    previewImg.src = "";
+    previewImg.style.display = 'none';
+    updateImageStyle();
+
+    document.getElementById('watermarkInput').value = "রিমন-Remon";
+    updateWatermark("রিমন-Remon");
+    
+    document.getElementById('creditInput').value = "- রিমন";
+    document.getElementById('credit-view').innerText = "- রিমন";
+    
+    document.getElementById('textInput').value = "";
+    textDisplay.innerText = "আপনার কবিতা বা স্ট্যাটাস এখানে টাইপ করুন...";
+
+    document.getElementById('textSizeRange').value = 16;
+    document.getElementById('sizeVal').innerText = "16";
+
+    document.getElementById('fontSelector').value = "'BL Bongolipi', serif";
+    changeFont("'BL Bongolipi', serif");
+
+    setMode('normal');
+    setAlign('left');   
+    autoFitText();
+}
+
+function wrapText(ctx, text, maxWidth) {
+    let lines = [];
+    let paragraphs = text.split('\n');
+    
+    for (let p = 0; p < paragraphs.length; p++) {
+        let words = paragraphs[p].split(' ');
+        let currentLine = '';
+        
+        for (let n = 0; n < words.length; n++) {
+            let testLine = currentLine + words[n] + ' ';
+            let metrics = ctx.measureText(testLine);
+            if (metrics.width > maxWidth && n > 0) {
+                lines.push(currentLine.trim());
+                currentLine = words[n] + ' ';
+            } else {
+                currentLine = testLine;
+            }
+        }
+        lines.push(currentLine.trim());
+    }
+    return lines;
+}
+
+function downloadCanvasHD() {
+    const toast = document.getElementById('toast');
+    toast.style.display = 'block';
+
+    document.fonts.ready.then(() => {
+        setTimeout(() => {
+            const scale = 4;
+            const cWidth = 360 * scale;
+            const cHeight = 480 * scale;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cWidth;
+            canvas.height = cHeight;
+            const ctx = canvas.getContext('2d');
+
+            let gradient = ctx.createLinearGradient(0, 0, cWidth, cHeight);
+            gradient.addColorStop(0, '#EADFC9');
+            gradient.addColorStop(0.25, '#EEE3CD');
+            gradient.addColorStop(0.5, '#F4E6CB');
+            gradient.addColorStop(0.75, '#F7EDD4');
+            gradient.addColorStop(1, '#F7EFDA');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, cWidth, cHeight);
+
+            for (let x = 0; x < cWidth; x += 2) {
+                for (let y = 0; y < cHeight; y += 2) {
+                    if (Math.random() > 0.8) {
+                        let noiseAlpha = Math.random() * 0.06;
+                        ctx.fillStyle = `rgba(0,0,0,${noiseAlpha})`;
+                        ctx.fillRect(x, y, 2, 2);
+                    }
+                }
+            }
+
+            const paddingFrame = 25 * scale;
+            const imgBoxW = cWidth - (paddingFrame * 2);
+            const imgBoxH = 180 * scale; 
+            const imgBoxX = paddingFrame;
+            const imgBoxY = paddingFrame;
+
+            if (uploadedImgObject && uploadedImgObject.complete && uploadedImgObject.naturalWidth !== 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(imgBoxX, imgBoxY, imgBoxW, imgBoxH);
+                ctx.clip();
+
+                let drawWidth = imgBoxW * zoom;
+                let drawHeight = (imgBoxW / (uploadedImgObject.naturalWidth / uploadedImgObject.naturalHeight)) * zoom;
+                
+                if(drawHeight < imgBoxH) {
+                    drawHeight = imgBoxH * zoom;
+                    drawWidth = (imgBoxH * (uploadedImgObject.naturalWidth / uploadedImgObject.naturalHeight)) * zoom;
+                }
+
+                let dx = imgBoxX + (imgBoxW - drawWidth) / 2 + (posX * scale);
+                let dy = imgBoxY + (imgBoxH - drawHeight) / 2 + (posY * scale);
+
+                ctx.drawImage(uploadedImgObject, dx, dy, drawWidth, drawHeight);
+
+                if (mode === 'bw') {
+                    let imgData = ctx.getImageData(imgBoxX, imgBoxY, imgBoxW, imgBoxH);
+                    let data = imgData.data;
+                    for (let i = 0; i < data.length; i += 4) {
+                        let avg = (data[i] + data[i+1] + data[i+2]) / 3;
+                        data[i] = data[i+1] = data[i+2] = avg;
+                    }
+                    ctx.putImageData(imgData, imgBoxX, imgBoxY);
+                }
+                ctx.restore();
+            } else {
+                ctx.fillStyle = "#222222";
+                ctx.fillRect(imgBoxX, imgBoxY, imgBoxW, imgBoxH);
+            }
+
+            ctx.fillStyle = "#44413c";
+            ctx.font = `bold ${11 * scale}px ${currentFontFamily}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            let wmVal = document.getElementById('watermarkInput').value || "রিমন-Remon";
+            let cleanWm = wmVal.replace(/\s/g, '');
+            let wmStartX = 14 * scale;
+            let wmStartY = cHeight / 2 - ((cleanWm.length * 15 * scale) / 2);
+            
+            for(let i=0; i<cleanWm.length; i++) {
+                ctx.fillText(cleanWm[i], wmStartX, wmStartY + (i * 16 * scale));
+            }
+
+            const bodyY = imgBoxY + imgBoxH + 20 * scale;
+            const creditZoneH = 50 * scale; 
+            const bodyH = cHeight - bodyY - creditZoneH - paddingFrame;
+            const textPaddingLeft = 32 * scale;
+            const maxTextW = cWidth - paddingFrame - textPaddingLeft;
+
+            ctx.fillStyle = "#000000";
+            let currentFontSize = parseFloat(textDisplay.style.fontSize) * scale;
+            ctx.font = `${currentFontSize}px ${currentFontFamily}`;
+            ctx.textBaseline = "top";
+
+            let mainText = textDisplay.innerText;
+            let lines = wrapText(ctx, mainText, maxTextW);
+            let lineHeight = currentFontSize * 1.6;
+            let totalTextHeight = lines.length * lineHeight;
+
+            let startY = bodyY + (bodyH - totalTextHeight) / 2;
+
+            lines.forEach((line, index) => {
+                let lineX = textPaddingLeft;
+                if (currentAlign === 'center') {
+                    ctx.textAlign = "center";
+                    lineX = textPaddingLeft + (maxTextW / 2);
+                } else if (currentAlign === 'right') {
+                    ctx.textAlign = "right";
+                    lineX = cWidth - paddingFrame;
+                } else {
+                    ctx.textAlign = "left";
+                }
+                ctx.fillText(line, lineX, startY + (index * lineHeight));
+            });
+
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#e60000";
+            ctx.font = `bold ${12 * scale}px ${currentFontFamily}`;
+            let creditText = document.getElementById('creditInput').value || "";
+            let nameY = cHeight - paddingFrame - 18 * scale; 
+            ctx.fillText(creditText, cWidth - paddingFrame - 10 * scale, nameY);
+
+            ctx.fillStyle = "#55524d";
+            ctx.font = `600 ${9.5 * scale}px ${currentFontFamily}`;
+            let dateText = getBanglaDateTime(); 
+            let dateY = cHeight - paddingFrame;
+            ctx.fillText(dateText, cWidth - paddingFrame - 10 * scale, dateY);
+
+            const link = document.createElement("a");
+            link.href = canvas.toDataURL("image/png", 1.0);
+            link.download = "Minimalist_Poetry_Card_3x4_HD.png";
+            link.click();
+            
+            toast.style.display = 'none';
+        }, 150);
+    });
+}
+
+window.onload = () => { 
+    startLiveClock();
+    updateWatermark("রিমন-Remon");
+    autoFitText(); 
+};
+</script>
+
+</body>
+</html>
